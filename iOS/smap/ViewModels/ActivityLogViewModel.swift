@@ -27,6 +27,8 @@ class ActivityLogViewModel: ObservableObject {
     @Published var isDailyCountsLoading = false
     @Published var isMarkersLoading = false
     @Published var isGroupsLoading = false
+    /// 새로고침 버튼으로 받는 중 — 버튼 아이콘을 돌린다.
+    @Published var isRefreshing = false
 
     // Error State
     @Published var errorMessage: String?
@@ -425,10 +427,33 @@ class ActivityLogViewModel: ObservableObject {
               !scrubber.isDragging,
               let last = lastLocationLoadAt,
               Date().timeIntervalSince(last) >= Self.staleInterval else { return }
+        await reloadInPlace(memberId: memberId, userInitiated: false)
+    }
+
+    /// 우상단 새로고침 버튼 — 오래됐는지와 상관없이 보고 있는 날짜(지난 날이어도)를 지금 다시 받는다.
+    /// 자동 갱신은 2분 조건·1분 단위 업로드 때문에 방금 이동이 늦게 보일 수 있어, 바로 확인하고 싶을 때 쓴다.
+    /// 날짜가 바뀌었거나 아직 한 번도 못 받은 상태면 원래의 로딩 흐름(로딩 표시·오류 알림)으로 받는다.
+    func refreshNow() async {
+        guard !isRefreshing, !isMarkersLoading else { return }
+        if DateFormatter.apiDateOnlyFormatter.string(from: Date()) != anchorDay {
+            await onScreenActive()
+            return
+        }
+        guard selectedGroupId != nil else { await loadInitialData(); return }
+        guard let memberId = selectedMemberId else { await loadDailyLocationCounts(); return }
+        guard lastLocationLoadAt != nil else { await loadMemberLocationData(); return }
+        isRefreshing = true
+        defer { isRefreshing = false }
+        await reloadInPlace(memberId: memberId, userInitiated: true)
+    }
+
+    /// 보던 화면을 지우지 않고 그 자리에서 다시 받는다(로딩 표시·슬라이더 초기화 없음).
+    /// `userInitiated` 면 이동 경로를 못 받았을 때 안내한다. 자동 갱신은 실패해도 지금 보이는 기록을 그대로 두고 로그만 남긴다.
+    private func reloadInPlace(memberId: Int, userInitiated: Bool) async {
         let date = selectedDate
         let requestID = UUID()
         locationRequestID = requestID
-        // 오늘 점(기록한 날 표시)도 그사이 생겼을 수 있어 함께 새로 받는다.
+        // 날짜 점(기록한 날 표시)도 그사이 생겼을 수 있어 함께 새로 받는다.
         async let counts: Void = refreshDailyCountsSilently()
 
         let groupId = selectedGroupId
@@ -445,20 +470,32 @@ class ActivityLogViewModel: ObservableObject {
             mapMarkers = value
             lastLocationLoadAt = Date()
         case .failure(let error):
-            print("[ActivityLogViewModel] 조용한 새로고침 실패(이동 경로): \(error)")
+            print("[ActivityLogViewModel] 제자리 새로고침 실패(이동 경로): \(error)")
+            if userInitiated {
+                switch error as? NetworkError {
+                case .subscriptionLimit(_, let message)?:
+                    subscriptionLimitMessage = message
+                case .network?:
+                    errorMessage = "네트워크 연결을 확인해주세요"
+                    showError = true
+                default:
+                    errorMessage = "기록을 새로 받지 못했어요"
+                    showError = true
+                }
+            }
             return
         }
         switch stayResult {
         case .success(let value): stayTimes = value
-        case .failure(let error): print("[ActivityLogViewModel] 조용한 새로고침 실패(체류 기록): \(error)")
+        case .failure(let error): print("[ActivityLogViewModel] 제자리 새로고침 실패(체류 기록): \(error)")
         }
         switch summaryResult {
         case .success(let value): locationSummary = value
-        case .failure(let error): print("[ActivityLogViewModel] 조용한 새로고침 실패(활동 요약): \(error)")
+        case .failure(let error): print("[ActivityLogViewModel] 제자리 새로고침 실패(활동 요약): \(error)")
         }
         switch scheduleResult {
         case .success(let value): daySchedules = value
-        case .failure(let error): print("[ActivityLogViewModel] 조용한 새로고침 실패(일정): \(error)")
+        case .failure(let error): print("[ActivityLogViewModel] 제자리 새로고침 실패(일정): \(error)")
         }
         await counts
     }

@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
@@ -105,6 +106,10 @@ class ActivityLogViewModel @Inject constructor(
 
     private val _isLoadingLogs = MutableStateFlow(false)
     val isLoadingLogs: StateFlow<Boolean> = _isLoadingLogs.asStateFlow()
+
+    /** 새로고침 버튼으로 받는 중 — 버튼 아이콘을 돌린다. */
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
 
     // Slider State (초기값 0.0 = 시작점)
     private val _sliderValue = MutableStateFlow(0.0)
@@ -369,13 +374,48 @@ class ActivityLogViewModel @Inject constructor(
         val member = _selectedMember.value ?: return
         if (activityJob?.isActive == true || lastLoadedAtMs == 0L) return
         if (android.os.SystemClock.elapsedRealtime() - lastLoadedAtMs < STALE_AFTER_MS) return
-        val dateStr = _selectedDate.value.format(dateFormatter)
+        reloadInPlace(member, userInitiated = false)
+    }
 
-        // 날짜·멤버를 바꾸면 loadActivityData 가 이 작업을 취소한다.
+    /**
+     * 우상단 새로고침 버튼 — 오래됐는지와 상관없이 보고 있는 날짜(지난 날이어도)를 지금 다시 받는다.
+     * 자동 갱신은 2분 조건·1분 단위 업로드 때문에 방금 이동이 늦게 보일 수 있어, 바로 확인하고 싶을 때 쓴다.
+     * 날짜가 바뀌었거나 아직 한 번도 못 받은 상태면 원래의 로딩 흐름(로딩 표시·오류 화면)으로 받는다.
+     */
+    fun refreshNow() {
+        if (_isRefreshing.value || activityJob?.isActive == true) return
+        if (LocalDate.now() != _today.value) {
+            onScreenActive()
+            return
+        }
+        val group = _selectedGroup.value ?: return loadGroups()
+        val member = _selectedMember.value ?: return loadMembers(group.sgtIdx)
+        if (lastLoadedAtMs == 0L) return loadActivityData()
+        reloadInPlace(member, userInitiated = true)
+    }
+
+    /**
+     * 보던 화면을 지우지 않고 그 자리에서 다시 받는다(로딩 화면·슬라이더 초기화 없음). 날짜·멤버를 바꾸면
+     * loadActivityData 가 이 작업을 취소한다. [userInitiated] 면 버튼이 돌아가고, 이동 경로를 못 받았을 때 안내한다.
+     * 자동 갱신(false)은 실패해도 지금 보이는 기록을 그대로 두고 로그만 남긴다.
+     */
+    private fun reloadInPlace(member: SmapGroupMember, userInitiated: Boolean) {
+        val dateStr = _selectedDate.value.format(dateFormatter)
         val groupId = _selectedGroup.value?.sgtIdx
-        // 오늘 점(기록한 날 표시)도 그사이 생겼을 수 있어 함께 새로 받는다.
+        // 날짜 점(기록한 날 표시)도 그사이 생겼을 수 있어 함께 새로 받는다.
         groupId?.let { loadMemberStats(it, silent = true) }
+        if (userInitiated) _isRefreshing.value = true
         activityJob = viewModelScope.launch {
+            try {
+                reloadInPlaceSuspend(member, groupId, dateStr, userInitiated)
+            } finally {
+                if (userInitiated) _isRefreshing.value = false
+            }
+        }
+    }
+
+    private suspend fun reloadInPlaceSuspend(member: SmapGroupMember, groupId: Int?, dateStr: String, userInitiated: Boolean) {
+        coroutineScope {
             val logsDeferred = async { safeApiCall { activityLogService.getLocationLogs(member.mtIdx, dateStr) } }
             val summaryDeferred = async { safeApiCall { activityLogService.getLocationSummary(member.mtIdx, dateStr) } }
             val stayTimesDeferred = async { safeApiCall { activityLogService.getStayTimes(member.mtIdx, dateStr) } }
@@ -387,21 +427,24 @@ class ActivityLogViewModel @Inject constructor(
                     lastLoadedAtMs = android.os.SystemClock.elapsedRealtime()
                 }
                 else -> {
-                    Log.w(TAG, "조용한 새로고침 실패(이동 경로): $result")
-                    return@launch
+                    Log.w(TAG, "제자리 새로고침 실패(이동 경로): $result")
+                    if (userInitiated) {
+                        _errorMessage.value = if (result is ApiResult.NetworkError) "네트워크 연결을 확인해주세요" else "기록을 새로 받지 못했어요"
+                    }
+                    return@coroutineScope
                 }
             }
             when (val result = summaryDeferred.await()) {
                 is ApiResult.Success -> _locationSummary.value = result.data
-                else -> Log.w(TAG, "조용한 새로고침 실패(활동 요약): $result")
+                else -> Log.w(TAG, "제자리 새로고침 실패(활동 요약): $result")
             }
             when (val result = stayTimesDeferred.await()) {
                 is ApiResult.Success -> _stayTimes.value = result.data
-                else -> Log.w(TAG, "조용한 새로고침 실패(체류 기록): $result")
+                else -> Log.w(TAG, "제자리 새로고침 실패(체류 기록): $result")
             }
             when (val result = schedulesDeferred.await()) {
                 is ApiResult.Success -> _daySchedules.value = result.data
-                else -> Log.w(TAG, "조용한 새로고침 실패(일정): $result")
+                else -> Log.w(TAG, "제자리 새로고침 실패(일정): $result")
             }
         }
     }

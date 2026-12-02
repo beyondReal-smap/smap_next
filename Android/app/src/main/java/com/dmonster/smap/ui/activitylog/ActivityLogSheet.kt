@@ -67,6 +67,14 @@ import com.dmonster.smap.ui.theme.SmapText
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material3.Surface
+import androidx.compose.ui.draw.rotate
 
 val ActivityLogSheetPeekHeight = 190.dp
 
@@ -90,6 +98,10 @@ fun ColumnScope.ActivityLogSheetContent(
     summary: LocationSummary?,
     hasLogs: Boolean,
     isLoadingLogs: Boolean,
+    /** 새로고침 버튼으로 받는 중 */
+    isRefreshing: Boolean,
+    /** "나의 발자취" 옆 새로고침 — 자동 갱신을 기다리지 않고 보고 있는 날을 바로 다시 받는다. */
+    onRefresh: () -> Unit,
     activityStats: Map<Int, List<DailyCount>>,
     /** 고른 멤버의 그날 일정(시작 시각 순) */
     daySchedules: List<SmapSchedule>,
@@ -146,6 +158,8 @@ fun ColumnScope.ActivityLogSheetContent(
                     }
                 }
             }
+            // 날짜·멤버를 바꿔 받는 중에도 돌려 "받는 중"임을 알리고, 그동안은 누르지 않게 한다.
+            SheetRefreshButton(busy = isRefreshing || isLoadingLogs, onClick = onRefresh)
         }
         Text(when {
             isLoadingLogs -> "기록을 불러오는 중…"
@@ -222,6 +236,32 @@ private fun StatCell(label: String, value: String, modifier: Modifier = Modifier
 }
 
 /** 서버 일별 기록 수에서 기록이 있는 날짜만 뽑는다("yyyy-MM-dd" 또는 "yyyy-MM-dd HH:mm:ss"). */
+/** 시트 머리 줄의 새로고침 버튼 — 옆 "멤버 변경"과 같은 흰 바탕. [busy] 면 아이콘을 돌리고 누르지 않게 한다. */
+@Composable
+private fun SheetRefreshButton(busy: Boolean, onClick: () -> Unit) {
+    val rotation = if (busy) {
+        rememberInfiniteTransition(label = "sheetRefreshSpin").animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(tween(durationMillis = 900, easing = LinearEasing)),
+            label = "sheetRefreshSpin",
+        ).value
+    } else 0f
+    Surface(
+        onClick = onClick,
+        enabled = !busy,
+        shape = CircleShape,
+        color = Color.White,
+        modifier = Modifier
+            .size(44.dp)
+            .semantics { contentDescription = if (busy) "새로고침 중" else "새로고침" },
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(Icons.Outlined.Refresh, contentDescription = null, tint = SmapAccent.Activity.deep, modifier = Modifier.size(22.dp).rotate(rotation))
+        }
+    }
+}
+
 private fun activeDatesOf(counts: List<DailyCount>): Set<LocalDate> =
     counts.filter { (it.count ?: 0) > 0 }.mapNotNull { c ->
         c.date?.take(10)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }

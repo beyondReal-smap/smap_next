@@ -64,6 +64,7 @@ fun ActivityLogScreen(
 
     val isLoading by viewModel.isLoading.collectAsState()
     val isLoadingLogs by viewModel.isLoadingLogs.collectAsState()
+    val isRefreshing by viewModel.isRefreshing.collectAsState()
     val errorMessage by viewModel.errorMessage.collectAsState()
     val loadFailed by viewModel.loadFailed.collectAsState()
     
@@ -185,6 +186,11 @@ fun ActivityLogScreen(
                     summary = locationSummary,
                     hasLogs = locationLogs.isNotEmpty(),
                     isLoadingLogs = isLoadingLogs,
+                    isRefreshing = isRefreshing,
+                    onRefresh = {
+                        haptics.light()
+                        viewModel.refreshNow()
+                    },
                     activityStats = memberActivityStats,
                     daySchedules = daySchedules,
                     subscriptionStatus = subscriptionStatus,

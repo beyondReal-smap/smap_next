@@ -59,6 +59,12 @@ struct ActivityLogSheetHeader: View {
                         Button("취소", role: .cancel) {}
                     }
             }
+            // 자동 갱신(2분 조건·1분 단위 업로드)을 기다리지 않고 보고 있는 날을 바로 다시 받는다.
+            // 날짜·멤버를 바꿔 받는 중에도 돌려 "받는 중"임을 알리고, 그동안은 누르지 않게 한다.
+            SheetRefreshButton(busy: viewModel.isRefreshing || viewModel.isMarkersLoading) {
+                HapticManager.shared.impact(style: .light)
+                Task { await viewModel.refreshNow() }
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 20)
@@ -67,6 +73,36 @@ struct ActivityLogSheetHeader: View {
     private var dateText: String {
         guard let date = DateFormatter.apiDateOnlyFormatter.date(from: viewModel.selectedDate) else { return viewModel.selectedDate }
         return Self.dateFormatter.string(from: date)
+    }
+}
+
+/// 시트 머리 줄의 새로고침 버튼 — 옆 "멤버 변경"과 같은 흰 바탕. `busy` 면 아이콘을 돌리고 누르지 않게 한다.
+private struct SheetRefreshButton: View {
+    let busy: Bool
+    let action: () -> Void
+
+    /// 한 바퀴 도는 시간(Android SheetRefreshButton 과 같은 값)
+    private static let spinPeriod: TimeInterval = 0.9
+
+    var body: some View {
+        Button(action: action) {
+            // iOS 17 을 지원해야 해 symbolEffect(.rotate, iOS 18) 대신 시계로 각도를 계산한다. 멈춰 있을 땐 시계도 멈춘다.
+            TimelineView(.animation(paused: !busy)) { context in
+                Image(systemName: "arrow.clockwise")
+                    .font(.system(size: 17, weight: .semibold))
+                    .rotationEffect(.degrees(busy ? Self.spinAngle(at: context.date) : 0))
+            }
+            .foregroundStyle(SMAPAccent.activity.deep)
+            .frame(width: 44, height: 44)
+            .background(.white, in: Circle())
+        }
+        .buttonStyle(.plain)
+        .disabled(busy)
+        .accessibilityLabel(busy ? "새로고침 중" : "새로고침")
+    }
+
+    private static func spinAngle(at date: Date) -> Double {
+        date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: spinPeriod) / spinPeriod * 360
     }
 }
 
