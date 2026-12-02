@@ -8,6 +8,8 @@ import SwiftUI
 
 struct NativeScheduleListView: View {
     @Environment(\.smapAccent) private var accent
+    /// 탭이 보이는지 — 숨겨져도 살아 있어 다시 보일 때 날짜·일정을 확인한다.
+    var isActive: Bool = true
     @StateObject private var viewModel = ScheduleViewModel()
 
     @State private var showsMonth = false
@@ -58,6 +60,8 @@ struct NativeScheduleListView: View {
                 }
                 .refreshable { viewModel.fetchSchedules() }
             }
+            // 탭에 들어올 때·앱이 다시 앞으로 나올 때·자정을 넘길 때 — 날짜가 바뀌었으면 오늘로, 같은 날이면 오래된 일정만 새로 받는다.
+            .onScreenActive(isActive) { viewModel.onScreenActive() }
             .background(SMAPTheme.Family.paper.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showingGroupPicker) {

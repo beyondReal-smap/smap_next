@@ -22,6 +22,12 @@ class ScheduleViewModel: ObservableObject {
     @Published var userPermissions: UserPermissions?
 
     private let scheduleService = ScheduleService.shared
+    /// 선택 날짜·달을 맞춰 둔 기준일 — 날짜가 바뀌면 `onScreenActive()` 가 오늘로 옮긴다.
+    private var anchorDay = Calendar.current.startOfDay(for: Date())
+    /// 일정을 마지막으로 받은 시각. nil 이면 아직 못 받음 — 첫 로딩은 init 흐름에 맡긴다.
+    private var lastLoadedAt: Date?
+    /// 이 시간이 지난 일정은 탭에 다시 들어올 때 조용히 새로 받는다 (활동 로그와 같은 값)
+    private static let staleInterval: TimeInterval = 120
     private let groupService = GroupService.shared
     private var cancellables = Set<AnyCancellable>()
 
@@ -136,6 +142,7 @@ class ScheduleViewModel: ObservableObject {
                 self.schedules = data.schedules
                 self.groupMembers = data.groupMembers
                 self.userPermissions = data.userPermission
+                self.lastLoadedAt = Date()
                 self.isLoading = false
             } catch {
                 self.errorMessage = error.localizedDescription
@@ -166,6 +173,21 @@ class ScheduleViewModel: ObservableObject {
         let now = Date()
         selectedDate = now
         currentMonth = now
+        fetchSchedules()
+    }
+
+    /// 탭에 들어올 때·앱이 다시 앞으로 나올 때·자정을 넘길 때(onScreenActive).
+    /// 날짜가 바뀌었으면 오늘로 옮긴다 — 이전에는 처음 연 날에 머물러, 다음 날에도 어제가 선택돼 있었다(2026-12-02).
+    /// 같은 날이면 다른 멤버가 그사이 넣은 일정이 보이도록 2분이 지난 목록만 새로 받는다
+    /// (목록이 비어 있을 때만 로딩 표시가 뜨므로 보던 화면을 가리지 않는다).
+    func onScreenActive() {
+        let today = Calendar.current.startOfDay(for: Date())
+        if today != anchorDay {
+            anchorDay = today
+            goToToday()
+            return
+        }
+        guard !isLoading, let last = lastLoadedAt, Date().timeIntervalSince(last) >= Self.staleInterval else { return }
         fetchSchedules()
     }
 

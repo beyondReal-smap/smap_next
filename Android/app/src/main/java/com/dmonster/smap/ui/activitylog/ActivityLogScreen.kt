@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import com.dmonster.smap.ui.components.SmapErrorState
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.dmonster.smap.ui.common.rememberSmapHaptics
+import com.dmonster.smap.ui.common.ScreenActiveEffect
 import com.dmonster.smap.ui.theme.ActivityLogColors
 import com.dmonster.smap.ui.theme.BrandColors
 import com.dmonster.smap.ui.components.GroupPickerSheet
@@ -70,6 +71,7 @@ fun ActivityLogScreen(
     
     val memberActivityStats by viewModel.memberActivityStats.collectAsState()
     val selectedDate by viewModel.selectedDate.collectAsState()
+    val today by viewModel.today.collectAsState()
     val stayTimes by viewModel.stayTimes.collectAsState()
     val daySchedules by viewModel.daySchedules.collectAsState()
     val subscriptionStatus by viewModel.subscriptionStatus.collectAsState()
@@ -78,10 +80,10 @@ fun ActivityLogScreen(
     var mapLogs by remember { mutableStateOf(locationLogs) }
     var mapStayTimes by remember { mutableStateOf(stayTimes) }
     val currentVisibility = rememberUpdatedState(isVisible)
-    // 탭에 들어올 때 오늘 기록이 오래됐으면 화면을 가리지 않고 새로 받는다(미리 만들어 둔 탭은 앱을 켤 때 받아 두었다).
-    LaunchedEffect(isVisible) {
-        if (isVisible) viewModel.refreshIfStale()
-    }
+    // 탭에 들어올 때·앱이 다시 앞으로 나올 때·자정을 넘길 때·켜 둔 채 1분마다 — 날짜가 바뀌었으면 오늘로 옮기고,
+    // 같은 날이면 2분이 지난 오늘 기록만 화면을 가리지 않고 새로 받는다(오전에 보고 오후에 다시 와도 그사이 이동이 보이게).
+    // 미리 만들어 둔 숨은 탭은 앱을 켤 때 받아 두었다.
+    ScreenActiveEffect(isVisible, repeatEveryMs = 60_000L) { viewModel.onScreenActive() }
     LaunchedEffect(isVisible, locationLogs, stayTimes) {
         // 보일 때만 지도에 반영한다. 단, 미리 만들어 둔 숨은 탭은 첫 데이터를 미리 그려 둔다 —
         // 그러지 않으면 처음 들어오는 순간 경로·표시를 한꺼번에 그려 전환이 끊겼다.
@@ -179,6 +181,7 @@ fun ActivityLogScreen(
                     selectedMember = selectedMember,
                     currentUserIdx = viewModel.getCurrentUserIdx(),
                     selectedDate = selectedDate,
+                    today = today,
                     summary = locationSummary,
                     hasLogs = locationLogs.isNotEmpty(),
                     isLoadingLogs = isLoadingLogs,

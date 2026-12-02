@@ -151,12 +151,16 @@ class ActivityLogViewModel: ObservableObject {
     /// 이 시간이 지난 오늘 기록은 탭에 들어올 때 새로 받는다 (Android ActivityLogViewModel 과 같은 값)
     private static let staleInterval: TimeInterval = 120
     private var countsRequestID = UUID()
+    /// 선택 날짜를 맞춰 둔 기준일(yyyy-MM-dd) — 날짜가 바뀌면 `onScreenActive()` 가 오늘로 옮긴다.
+    private var anchorDay: String
 
     // MARK: - Initialization
 
     init() {
         // 기본값으로 오늘 날짜 설정
-        self.selectedDate = DateFormatter.apiDateOnlyFormatter.string(from: Date())
+        let today = DateFormatter.apiDateOnlyFormatter.string(from: Date())
+        self.selectedDate = today
+        self.anchorDay = today
     }
 
     // MARK: - Public Methods
@@ -394,17 +398,38 @@ class ActivityLogViewModel: ObservableObject {
         isLoading = false
     }
 
-    /// 탭에 다시 들어올 때 — 오늘을 보고 있고 마지막으로 받은 지 2분이 넘었으면 화면을 가리지 않고 새로 받는다.
+    /// 화면이 보이게 될 때·앱이 다시 앞으로 나올 때·자정을 넘길 때·켜 둔 채 1분마다(onScreenActive).
+    /// 날짜가 바뀌었으면 오늘로 옮겨 다시 받는다 — 이전에는 어제 연 화면이 어제 날짜·어제까지의 점에 머물러
+    /// 오늘 기록이 없는 것처럼 보였다(2026-12-02). 같은 날이면 오래된 오늘 기록만 조용히 새로 받는다.
+    func onScreenActive() async {
+        let today = DateFormatter.apiDateOnlyFormatter.string(from: Date())
+        guard today != anchorDay else {
+            await refreshIfStale()
+            return
+        }
+        anchorDay = today
+        // 지난 날을 골라 두었어도 오늘로 돌린다 — 날짜 줄(최근 14일)도 하루 밀려 고른 날이 빠질 수 있다.
+        selectedDate = today
+        async let counts: Void = refreshDailyCountsSilently()
+        async let location: Void = loadMemberLocationData()
+        _ = await (counts, location)
+    }
+
+    /// 같은 날 다시 볼 때 — 오늘을 보고 있고 마지막으로 받은 지 2분이 넘었으면 화면을 가리지 않고 새로 받는다.
     /// 로딩 표시·슬라이더 초기화·오류 알림 없이 값만 바꾼다. 실패하면 지금 보이는 기록을 그대로 두고 로그만 남긴다.
-    func refreshIfStale() async {
+    private func refreshIfStale() async {
         guard isToday(selectedDate),
               let memberId = selectedMemberId,
               !isMarkersLoading,
+              // 경로 막대를 끄는 중에 점이 늘면 손가락 아래 위치가 튄다 — 다음 확인 때 받는다.
+              !scrubber.isDragging,
               let last = lastLocationLoadAt,
               Date().timeIntervalSince(last) >= Self.staleInterval else { return }
         let date = selectedDate
         let requestID = UUID()
         locationRequestID = requestID
+        // 오늘 점(기록한 날 표시)도 그사이 생겼을 수 있어 함께 새로 받는다.
+        async let counts: Void = refreshDailyCountsSilently()
 
         let groupId = selectedGroupId
         async let markers = capture { try await self.service.getMapMarkers(memberId: memberId, date: date) }
@@ -434,6 +459,23 @@ class ActivityLogViewModel: ObservableObject {
         switch scheduleResult {
         case .success(let value): daySchedules = value
         case .failure(let error): print("[ActivityLogViewModel] 조용한 새로고침 실패(일정): \(error)")
+        }
+        await counts
+    }
+
+    /// 멤버별 최근 14일 기록 수(날짜 점·"최근 2주 중 n일")를 조용히 새로 받는다.
+    /// 로딩 표시·멤버 자동 선택·오류 알림 없이 값만 바꾸고, 실패하면 지금 보이는 점을 그대로 둔다.
+    private func refreshDailyCountsSilently() async {
+        guard let groupId = selectedGroupId, !isDailyCountsLoading else { return }
+        let requestID = UUID()
+        countsRequestID = requestID
+        do {
+            let response = try await service.getDailyLocationCounts(groupId: groupId, days: 14)
+            guard countsRequestID == requestID, selectedGroupId == groupId else { return }
+            dailyCountsResponse = response
+            memberDailyCounts = response.member_daily_counts
+        } catch {
+            print("[ActivityLogViewModel] 조용한 새로고침 실패(날짜별 기록 수): \(error)")
         }
     }
 

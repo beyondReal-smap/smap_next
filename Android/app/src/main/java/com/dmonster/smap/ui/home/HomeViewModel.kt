@@ -87,10 +87,11 @@ class HomeViewModel @Inject constructor(
     private val _memberStatsCache = MutableStateFlow<Map<Int, MemberStats>>(emptyMap())
     val memberStatsCache: StateFlow<Map<Int, MemberStats>> = _memberStatsCache.asStateFlow()
 
+    /** 날짜 줄(오늘부터 14일)과 선택 날짜를 맞춰 둔 기준일 — 날짜가 바뀌면 [rollOverDayIfNeeded] 가 오늘로 다시 맞춘다. */
+    private var anchorDay = ""
+
     init {
-        val today = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
-        _selectedDate.value = today
-        generateCalendarDays()
+        rollOverDayIfNeeded()
         
         // Load data from API
         loadDataFromAPI()
@@ -127,6 +128,18 @@ class HomeViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    /**
+     * 날짜가 바뀌었으면 선택 날짜를 오늘로, 날짜 줄을 오늘부터로 다시 맞춘다.
+     * 이전에는 앱을 켠 날에 고정돼, 다음 날 다시 열면 어제가 선택된 채 날짜 줄도 어제부터 시작했다(2026-12-02).
+     */
+    private fun rollOverDayIfNeeded() {
+        val today = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+        if (today == anchorDay) return
+        anchorDay = today
+        _selectedDate.value = today
+        generateCalendarDays()
     }
 
     /**
@@ -368,6 +381,8 @@ class HomeViewModel @Inject constructor(
      * 데이터 새로고침 (그룹 목록 + 현재 선택된 그룹의 멤버/일정)
      */
     fun refreshData() {
+        // 앱 복귀·탭 진입·30초 주기로 불리므로 여기서 날짜 넘김도 확인한다.
+        rollOverDayIfNeeded()
         viewModelScope.launch {
             _isLoading.value = true
             _errorMessage.value = null

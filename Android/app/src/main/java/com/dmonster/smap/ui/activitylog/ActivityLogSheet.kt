@@ -85,6 +85,8 @@ fun ColumnScope.ActivityLogSheetContent(
     selectedMember: SmapGroupMember?,
     currentUserIdx: Int?,
     selectedDate: LocalDate,
+    /** 날짜 줄의 기준일(ViewModel 이 날짜가 바뀌면 갱신) */
+    today: LocalDate,
     summary: LocationSummary?,
     hasLogs: Boolean,
     isLoadingLogs: Boolean,
@@ -101,7 +103,6 @@ fun ColumnScope.ActivityLogSheetContent(
     routeControl: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val today = remember(System.currentTimeMillis() / 86_400_000) { LocalDate.now() }
     val activeDates = remember(selectedMember?.mtIdx, activityStats) {
         activeDatesOf(activityStats[selectedMember?.mtIdx].orEmpty())
     }

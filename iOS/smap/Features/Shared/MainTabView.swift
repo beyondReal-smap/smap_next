@@ -42,7 +42,7 @@ struct MainTabView: View {
                 if visitedActivityLog { tabPage(4, width: width) { ActivityLogView(isActive: selectedTab == 4) } }
                 // 그룹은 보일 때와 밀려 나가는 동안만 둔다. 일정은 첫 조회 결과를 탭 전환 뒤에도 유지한다.
                 if selectedTab == 1 || transitionFrom == 1 { tabPage(1, width: width) { GroupListView() } }
-                if visitedSchedule { tabPage(2, width: width) { NativeScheduleListView() } }
+                if visitedSchedule { tabPage(2, width: width) { NativeScheduleListView(isActive: selectedTab == 2) } }
             }
             .frame(width: width, height: geo.size.height)
             .clipped()

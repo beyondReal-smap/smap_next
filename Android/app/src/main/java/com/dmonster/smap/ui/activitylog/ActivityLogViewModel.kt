@@ -63,6 +63,10 @@ class ActivityLogViewModel @Inject constructor(
     private val _selectedDate = MutableStateFlow(LocalDate.now())
     val selectedDate: StateFlow<LocalDate> = _selectedDate.asStateFlow()
 
+    /** 날짜 줄·잠금·"최근 2주" 계산의 기준일. 화면이 다시 보일 때 [onScreenActive] 가 실제 오늘로 맞춘다. */
+    private val _today = MutableStateFlow(LocalDate.now())
+    val today: StateFlow<LocalDate> = _today.asStateFlow()
+
     // Groups
     private val _groups = MutableStateFlow<List<SmapGroup>>(emptyList())
     val groups: StateFlow<List<SmapGroup>> = _groups.asStateFlow()
@@ -230,9 +234,19 @@ class ActivityLogViewModel @Inject constructor(
         }
     }
 
-    private fun loadMemberStats(groupId: Int) {
+    /**
+     * 멤버별 최근 14일 기록 수(날짜 점·"최근 2주 중 n일").
+     * [silent] 면 조용한 새로고침 — 실패해도 지금 보이는 점을 지우지 않고 로그만 남긴다.
+     */
+    private fun loadMemberStats(groupId: Int, silent: Boolean = false) {
         viewModelScope.launch {
-            when (val result = safeApiCall { activityLogService.getDailyCountsForGroup(groupId, 14) }) {
+            val result = safeApiCall { activityLogService.getDailyCountsForGroup(groupId, 14) }
+            if (_selectedGroup.value?.sgtIdx != groupId) return@launch
+            if (silent && result !is ApiResult.Success) {
+                Log.w(TAG, "조용한 새로고침 실패(날짜별 기록 수): $result")
+                return@launch
+            }
+            when (result) {
                 is ApiResult.Success -> {
                     val response = result.data
                     if (response != null && !response.memberDailyCounts.isNullOrEmpty()) {
@@ -326,12 +340,32 @@ class ActivityLogViewModel @Inject constructor(
     }
 
     /**
-     * 탭에 다시 들어올 때 — 오늘을 보고 있고 마지막으로 받은 지 2분이 넘었으면 화면을 가리지 않고 새로 받는다.
+     * 화면이 보이게 될 때·앱이 다시 앞으로 나올 때·자정을 넘길 때(ScreenActiveEffect).
+     * 날짜가 바뀌었으면 오늘로 옮겨 다시 받는다 — 이전에는 어제 연 화면이 어제 날짜·어제까지의 점에 머물러
+     * 오늘 기록이 없는 것처럼 보였다(2026-12-02). 같은 날이면 오래된 오늘 기록만 조용히 새로 받는다.
+     */
+    fun onScreenActive() {
+        val now = LocalDate.now()
+        if (now == _today.value) {
+            refreshIfStale()
+            return
+        }
+        _today.value = now
+        // 지난 날을 골라 두었어도 오늘로 돌린다 — 날짜 줄(최근 14일)도 하루 밀려 고른 날이 빠질 수 있다.
+        _selectedDate.value = now
+        _selectedGroup.value?.let { loadMemberStats(it.sgtIdx, silent = true) }
+        loadActivityData()
+    }
+
+    /**
+     * 같은 날 다시 볼 때 — 오늘을 보고 있고 마지막으로 받은 지 2분이 넘었으면 화면을 가리지 않고 새로 받는다.
      * 로딩 표시·슬라이더 초기화·오류 안내 없이 값만 바꾼다. 실패하면 지금 보이는 기록을 그대로 두고 로그만 남긴다.
      * 첫 로딩이 아직이거나 실패한 상태(lastLoadedAtMs == 0)는 기존 로딩·다시 시도 흐름에 맡긴다.
      */
-    fun refreshIfStale() {
-        if (_selectedDate.value != LocalDate.now()) return
+    private fun refreshIfStale() {
+        if (_selectedDate.value != _today.value) return
+        // 경로 막대를 끄는 중에 점이 늘면 손가락 아래 위치가 튄다 — 다음 확인 때 받는다.
+        if (_isSliderDragging.value) return
         val member = _selectedMember.value ?: return
         if (activityJob?.isActive == true || lastLoadedAtMs == 0L) return
         if (android.os.SystemClock.elapsedRealtime() - lastLoadedAtMs < STALE_AFTER_MS) return
@@ -339,6 +373,8 @@ class ActivityLogViewModel @Inject constructor(
 
         // 날짜·멤버를 바꾸면 loadActivityData 가 이 작업을 취소한다.
         val groupId = _selectedGroup.value?.sgtIdx
+        // 오늘 점(기록한 날 표시)도 그사이 생겼을 수 있어 함께 새로 받는다.
+        groupId?.let { loadMemberStats(it, silent = true) }
         activityJob = viewModelScope.launch {
             val logsDeferred = async { safeApiCall { activityLogService.getLocationLogs(member.mtIdx, dateStr) } }
             val summaryDeferred = async { safeApiCall { activityLogService.getLocationSummary(member.mtIdx, dateStr) } }

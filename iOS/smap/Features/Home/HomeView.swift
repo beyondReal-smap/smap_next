@@ -129,8 +129,6 @@ struct HomeView: View {
         .onChange(of: isActive) { _, active in
             if active {
                 viewModel.resumeUpdates()
-                // 홈으로 돌아올 때 멤버 위치 새로고침
-                Task { await viewModel.refreshData() }
             } else {
                 viewModel.pauseUpdates()
                 showGroupPicker = false
@@ -139,9 +137,10 @@ struct HomeView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("groupsDidChange"))) { _ in
             Task { await viewModel.refreshData() }
         }
-        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
-            // 앱이 foreground로 돌아올 때 위치 데이터 새로고침
-            guard isActive else { return }
+        // 홈으로 돌아올 때·앱이 다시 앞으로 나올 때·자정을 넘길 때·켜 둔 채 30초마다 멤버 위치·일정을 새로 받는다
+        // (날짜가 바뀌었으면 refreshData 가 선택 날짜도 오늘로 옮긴다). 30초는 Android HomeScreen 과 같은 값 —
+        // 이전 iOS 는 들어올 때만 받아, 홈을 켜 둔 채 보고 있으면 멤버 위치가 멈춰 있었다.
+        .onScreenActive(isActive, repeatEvery: 30) {
             Task { await viewModel.refreshData() }
         }
         .toolbar(.hidden, for: .navigationBar)

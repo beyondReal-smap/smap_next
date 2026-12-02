@@ -46,6 +46,7 @@
 		4762DFB4609DA8F43C81FF56 /* TermsViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74189A75B98AB66BA168AA69 /* TermsViews.swift */; };
 		4F97298602861A4CC0F8C94B /* ActivityLogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18CD7CDF0285FD87D76EFBBB /* ActivityLogView.swift */; };
 		52DD58CD50F2A4912806E713 /* NativeRegisterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03076EDA34C7E541E218C146 /* NativeRegisterView.swift */; };
+		5436F4B88EEEE019A7E633FA /* ScreenActiveModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3BAA17CC54BDF288F388A62 /* ScreenActiveModifier.swift */; };
 		58883AF96AB0A49B24C74055 /* CustomAppleSignInButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDD6C6A3EF9EA0213CD10D74 /* CustomAppleSignInButton.swift */; };
 		58FB60A84CDC19A4B17C4322 /* WithdrawView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A670E36D750FC71D89DF058 /* WithdrawView.swift */; };
 		59B6A666C837AA25E0B02BD6 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CC5E70D71F118860FB90A9E /* HomeView.swift */; };
@@ -274,6 +275,7 @@
 		EDA557E6118B97E3C3EF9039 /* ActivityLogModels.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ActivityLogModels.swift; sourceTree = "<group>"; };
 		F13E2AE30AAAAD5153629898 /* DemoURLProtocol.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DemoURLProtocol.swift; sourceTree = "<group>"; };
 		F2C91D16CC5BFA7761FCBE8A /* HomeModels.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeModels.swift; sourceTree = "<group>"; };
+		F3BAA17CC54BDF288F388A62 /* ScreenActiveModifier.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScreenActiveModifier.swift; sourceTree = "<group>"; };
 		F49C868EA905A5BA43A716DF /* SMAPButton.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SMAPButton.swift; sourceTree = "<group>"; };
 		F4D21A23274BFE83F2D6DB03 /* FloatingBackgroundView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FloatingBackgroundView.swift; sourceTree = "<group>"; };
 		F6010CC32F035594008B05B7 /* LICENSE */ = {isa = PBXFileReference; lastKnownFileType = text; path = LICENSE; sourceTree = "<group>"; };
@@ -537,6 +539,7 @@
 				C5C9B0F080B4BC5600FCEE94 /* DatePickerWith10MinInterval.swift */,
 				BB1D9F49827B5A03E90C884C /* MapLoadingOverlay.swift */,
 				2FB0289DFA9DB5160EC07275 /* ImagePicker.swift */,
+				F3BAA17CC54BDF288F388A62 /* ScreenActiveModifier.swift */,
 			);
 			name = Components;
 			path = Components;
@@ -1142,6 +1145,7 @@
 				68F57A272DDC3405E6DE93E3 /* LegalContent.swift in Sources */,
 				7CDA4145FED60D141317E19C /* PlaceIcon.swift in Sources */,
 				7447216FB899C192AC59D49A /* PlaceKindPicker.swift in Sources */,
+				5436F4B88EEEE019A7E633FA /* ScreenActiveModifier.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

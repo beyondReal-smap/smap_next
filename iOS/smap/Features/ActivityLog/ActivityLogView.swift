@@ -66,9 +66,13 @@ struct ActivityLogView: View {
             withAnimation(.easeOut(duration: 0.3)) { hasLoadedOnce = true }
         }
         .onChange(of: isActive) { _, active in
-            if !active { showGroupPicker = false; return }
-            // 오늘 기록이 오래됐으면 화면을 가리지 않고 새로 받는다(미리 만들어 둔 탭은 앱을 켤 때 받아 두었다).
-            Task { await viewModel.refreshIfStale() }
+            if !active { showGroupPicker = false }
+        }
+        // 탭에 들어올 때·앱이 다시 앞으로 나올 때·자정을 넘길 때·켜 둔 채 1분마다 — 날짜가 바뀌었으면 오늘로 옮기고,
+        // 같은 날이면 2분이 지난 오늘 기록만 화면을 가리지 않고 새로 받는다(오전에 보고 오후에 다시 와도 그사이 이동이 보이게).
+        // 미리 만들어 둔 탭은 앱을 켤 때 받아 두었다.
+        .onScreenActive(isActive, repeatEvery: 60) {
+            Task { await viewModel.onScreenActive() }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("groupsDidChange"))) { _ in
             Task { await viewModel.loadInitialData() }

@@ -46,7 +46,7 @@ data class DateChipItem(
 
 /**
  * 가로 날짜 줄 — 홈(일정 날짜)·활동 로그(14일) 공용. 선택한 날은 남색으로 채운다.
- * 처음 그릴 때 선택한 날이 보이도록 스크롤한다.
+ * 처음 그릴 때와 날짜 범위가 바뀔 때(자정을 넘겨 하루 밀릴 때) 선택한 날이 보이도록 스크롤한다.
  */
 @Composable
 fun DateStrip(
@@ -57,7 +57,8 @@ fun DateStrip(
 ) {
     val listState = rememberLazyListState()
     val selectedIndex = items.indexOfFirst { it.date == selected }
-    LaunchedEffect(items.size) {
+    // 개수만 보면 14일 창이 하루 밀려도(개수 같음) 다시 맞추지 않아 새 "오늘"이 화면 밖에 잘렸다(2026-12-02).
+    LaunchedEffect(items.size, items.firstOrNull()?.date) {
         if (selectedIndex > 2) listState.scrollToItem(selectedIndex - 2)
     }
     val today = LocalDate.now()

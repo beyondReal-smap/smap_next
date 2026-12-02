@@ -16,6 +16,8 @@ class HomeViewModel: ObservableObject {
     @Published var schedules: [SmapSchedule] = []
 
     @Published var selectedDate: Date = Date()
+    /// 선택 날짜를 맞춰 둔 기준일 — 날짜가 바뀌면 `rollOverDayIfNeeded()` 가 오늘로 다시 맞춘다.
+    private var anchorDay = Calendar.current.startOfDay(for: Date())
     @Published var isLoading: Bool = false
     @Published var errorMessage: String?
     @Published var hasUnreadNotifications: Bool = false
@@ -187,6 +189,15 @@ class HomeViewModel: ObservableObject {
         badgePollingTimer?.invalidate()
         badgePollingTimer = nil
         print("🛑 [HomeViewModel] Badge polling stopped")
+    }
+
+    /// 날짜가 바뀌었으면 선택 날짜를 오늘로 옮긴다(날짜 줄은 그릴 때마다 오늘부터 14일을 만든다).
+    /// 이전에는 앱을 켠 날에 고정돼, 다음 날 다시 열면 날짜 줄에 없는 어제가 선택된 채 어제 일정을 보였다(2026-12-02).
+    private func rollOverDayIfNeeded() {
+        let today = Calendar.current.startOfDay(for: Date())
+        guard today != anchorDay else { return }
+        anchorDay = today
+        selectedDate = today
     }
 
     // MARK: - Lifecycle Support
@@ -378,6 +389,8 @@ class HomeViewModel: ObservableObject {
     /// 현재 선택된 그룹의 데이터 새로고침 (멤버 위치 포함)
     func refreshData() async {
         print("🔄 [HomeViewModel] refreshData started")
+        // 탭 진입·앱 복귀·30초 주기로 불리므로 여기서 날짜 넘김도 확인한다.
+        rollOverDayIfNeeded()
 
         // 1. 그룹 목록 새로고침
         do {

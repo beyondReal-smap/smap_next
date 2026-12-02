@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.dmonster.smap.data.model.SmapSchedule
 import com.dmonster.smap.ui.common.rememberSmapHaptics
+import com.dmonster.smap.ui.common.ScreenActiveEffect
 import com.dmonster.smap.ui.components.GroupPickerSheet
 import com.dmonster.smap.ui.components.SmapGradientIconButton
 import com.dmonster.smap.ui.components.TopControlsVerticalPadding
@@ -88,6 +89,10 @@ fun ScheduleScreen(
         viewModel.getEventDates()
     }
     
+    // 탭에 들어올 때·앱이 다시 앞으로 나올 때 — 날짜가 바뀌었으면 오늘로, 같은 날이면 오래된 일정만 새로 받는다.
+    // 이 화면은 보일 때(와 밀려 나가는 동안)만 그려지므로 늘 보이는 것으로 둔다.
+    ScreenActiveEffect(isVisible = true) { viewModel.onScreenActive() }
+
     // Snackbar
     val snackbarHostState = remember { SnackbarHostState() }
     

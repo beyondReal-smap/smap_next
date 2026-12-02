@@ -36,7 +36,15 @@ class ScheduleViewModel @Inject constructor(
 
     companion object {
         private const val TAG = "ScheduleViewModel"
+        /** 이 시간이 지난 일정은 탭에 다시 들어올 때 조용히 새로 받는다 (활동 로그와 같은 값) */
+        private const val STALE_AFTER_MS = 120_000L
     }
+
+    /** 선택 날짜·달을 맞춰 둔 기준일 — 날짜가 바뀌면 [onScreenActive] 가 오늘로 옮긴다. */
+    private var anchorDay = LocalDate.now()
+
+    /** 일정을 마지막으로 받은 시각(elapsedRealtime). 0 이면 아직 못 받음 — 첫 로딩은 init 흐름에 맡긴다. */
+    private var lastLoadedAtMs = 0L
 
     // Current Month
     private val _currentMonth = MutableStateFlow(YearMonth.now())
@@ -206,6 +214,7 @@ class ScheduleViewModel @Inject constructor(
                 }
 
                 _schedules.value = schedules
+                lastLoadedAtMs = android.os.SystemClock.elapsedRealtime()
                 if (BuildConfig.DEBUG) {
                     Log.d(TAG, "${schedules.size}개 일정 로드 (멤버 매핑 완료)")
                     schedules.take(5).forEach { s ->
@@ -234,6 +243,24 @@ class ScheduleViewModel @Inject constructor(
             is ApiResult.Error -> Log.e(TAG, "멤버 로드 실패 (${result.code})")
             is ApiResult.NetworkError -> Log.e(TAG, "멤버 로드 실패 - 네트워크", result.exception)
         }
+    }
+
+    /**
+     * 탭에 들어올 때·앱이 다시 앞으로 나올 때·자정을 넘길 때(ScreenActiveEffect).
+     * 날짜가 바뀌었으면 오늘로 옮긴다 — 이전에는 처음 연 날에 머물러, 다음 날에도 어제가 "오늘"처럼 선택돼 있었다(2026-12-02).
+     * 같은 날이면 다른 멤버가 그사이 넣은 일정이 보이도록 2분이 지난 목록만 조용히 새로 받는다
+     * (목록이 비어 있을 때만 로딩 표시가 뜨므로 보던 화면을 가리지 않는다).
+     */
+    fun onScreenActive() {
+        val today = LocalDate.now()
+        if (today != anchorDay) {
+            anchorDay = today
+            goToToday()
+            return
+        }
+        if (lastLoadedAtMs == 0L || _isLoadingSchedules.value) return
+        if (android.os.SystemClock.elapsedRealtime() - lastLoadedAtMs < STALE_AFTER_MS) return
+        loadSchedules()
     }
 
     // MARK: - Navigation
