@@ -17,7 +17,7 @@ export const metadata: Metadata = pageMetadata(page, {
 
 export default function PrivacyPage() {
   return (
-    <main className="min-h-screen bg-[#FAF9F5] pt-28 pb-20 px-4">
+    <main className="min-h-screen bg-[#F7F9FC] pt-28 pb-20 px-4">
       <JsonLd
         data={jsonLdGraph([
           webPageNode(page),
@@ -45,11 +45,11 @@ export default function PrivacyPage() {
               </p>
 
               <p>
-                본 방침은 "smap" 서비스 이용 시 수집되는 위치 데이터를 포함한
+                본 방침은 "도착했어" 서비스 이용 시 수집되는 위치 데이터를 포함한
                 개인정보의 처리 과정을 상세히 공개합니다.
               </p>
 
-              <h2 className="text-lg font-semibold mt-6 mb-2 text-blue-900">
+              <h2 className="text-lg font-semibold mt-6 mb-2 text-[#344968]">
                 1. 개인정보 수집 항목 및 이용목적
               </h2>
               <p>
@@ -116,7 +116,7 @@ export default function PrivacyPage() {
                   [중요] 위치 정보 액세스 고지
                 </h4>
                 <p className="text-amber-900 text-sm mb-2">
-                  "smap"은 앱이 닫혀 있거나 사용 중이 아닐 때도 실시간 위치 공유
+                  "도착했어"는 앱이 닫혀 있거나 사용 중이 아닐 때도 실시간 위치 공유
                   기능을 지원하기 위해 위치 데이터를 수집합니다.
                 </p>
                 <p className="text-amber-900 text-sm">
@@ -126,7 +126,7 @@ export default function PrivacyPage() {
                 </p>
               </div>
 
-              <h2 className="text-lg font-semibold mt-6 mb-2 text-blue-900">
+              <h2 className="text-lg font-semibold mt-6 mb-2 text-[#344968]">
                 2. 위치정보의 보호 및 이용 (추가)
               </h2>
               <p>
@@ -151,7 +151,7 @@ export default function PrivacyPage() {
                 </li>
               </ul>
 
-              <h2 className="text-lg font-semibold mt-6 mb-2 text-blue-900">
+              <h2 className="text-lg font-semibold mt-6 mb-2 text-[#344968]">
                 3. 개인정보의 제3자에 대한 제공
               </h2>
               <p>회사는 이용자의 사전 동의 없이 개인정보를 외부에 제공하지 않습니다.</p>
@@ -160,7 +160,7 @@ export default function PrivacyPage() {
                 멤버에게 노출하는 경우는 예외로 합니다.
               </p>
 
-              <h2 className="text-lg font-semibold mt-6 mb-2 text-blue-900">
+              <h2 className="text-lg font-semibold mt-6 mb-2 text-[#344968]">
                 4. 개인정보의 파기
               </h2>
               <p>
@@ -169,7 +169,7 @@ export default function PrivacyPage() {
                 삭제합니다.
               </p>
 
-              <h2 className="text-lg font-semibold mt-6 mb-2 text-blue-900">
+              <h2 className="text-lg font-semibold mt-6 mb-2 text-[#344968]">
                 5. 개인정보 보호책임자
               </h2>
               <p>
@@ -177,7 +177,7 @@ export default function PrivacyPage() {
                 같이 책임자를 지정하고 있습니다.
               </p>
 
-              <div className="bg-gray-50 p-4 rounded-lg border-t-4 border-blue-500">
+              <div className="bg-gray-50 p-4 rounded-lg border-t-4 border-[#495E83]">
                 <h4 className="font-semibold mb-3 text-sm">개인정보 보호책임자</h4>
                 <div className="space-y-1 text-sm text-gray-700">
                   <p>
@@ -187,7 +187,7 @@ export default function PrivacyPage() {
                     <strong>전화:</strong> 070-8065-2207
                   </p>
                   <p>
-                    <strong>이메일:</strong> admin@smap.site
+                    <strong>이메일:</strong> admin@aiagnt.kr
                   </p>
                 </div>
               </div>
