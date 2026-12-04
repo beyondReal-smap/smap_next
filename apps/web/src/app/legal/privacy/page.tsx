@@ -5,6 +5,8 @@ import { findPage } from "@/content/pages";
 import { breadcrumbNode, jsonLdGraph, webPageNode } from "@/lib/jsonld";
 import { pageMetadata } from "@/lib/metadata";
 
+import RevisionNotice from "./RevisionNotice";
+
 const page = findPage("privacy")!;
 
 // layout의 template("%s | SMAP")이 브랜드를 붙이므로 제목에서 중복을 제거했습니다.
@@ -36,6 +38,9 @@ export default function PrivacyPage() {
             <p className="text-sm text-gray-500 mb-8 text-center">
               시행일: 2026-01-08
             </p>
+
+            {/* 개정 안내 — 시행일에 revised/page.tsx 로 바꿔 끼우면 뺀다 */}
+            <RevisionNotice />
 
             <div className="space-y-6 text-gray-800 leading-7">
               <p>
