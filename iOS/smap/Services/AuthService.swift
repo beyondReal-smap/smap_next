@@ -265,6 +265,7 @@ class AuthService: ObservableObject {
             if let user = userData.user {
                 saveUserData(user)
             }
+            AppAnalytics.log(.login(.password))
         }
 
         return response
@@ -298,6 +299,7 @@ class AuthService: ObservableObject {
                 saveRefreshToken(refresh)
             }
             saveUserData(user)
+            AppAnalytics.log(.login(.google))
         }
 
         return response
@@ -332,6 +334,7 @@ class AuthService: ObservableObject {
                 saveRefreshToken(refresh)
             }
             saveUserData(user)
+            AppAnalytics.log(.login(.kakao))
         }
 
         return response
@@ -374,6 +377,7 @@ class AuthService: ObservableObject {
                 if let user = loginData.user {
                     saveUserData(user)
                 }
+                AppAnalytics.log(.login(.apple))
             }
         }
 
@@ -461,8 +465,17 @@ class AuthService: ObservableObject {
         saveToken(token)
         saveRefreshToken(refresh)
         saveUserData(user)
+        AppAnalytics.log(.signUp(Self.signUpMethod(of: request)))
 
         return response
+    }
+
+    /// 가입 방식 — 소셜 계정 id 가 있으면 그 제공자, 없으면 이메일 인증 가입
+    private static func signUpMethod(of request: RegisterRequest) -> AnalyticsAuthMethod {
+        if request.mt_kakao_id?.isEmpty == false { return .kakao }
+        if request.mt_google_id?.isEmpty == false { return .google }
+        if request.mt_apple_id?.isEmpty == false { return .apple }
+        return .email
     }
 
     // MARK: - User Management API

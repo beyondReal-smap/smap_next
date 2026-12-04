@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.content.Context
 import android.os.Build
 import android.util.Log
+import com.dmonster.smap.data.analytics.AppAnalytics
 import com.naver.maps.map.NaverMapSdk
 import com.kakao.sdk.common.KakaoSdk
 import com.kakao.sdk.common.util.Utility
@@ -22,6 +23,8 @@ class SmapApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // 이용 통계 수집 여부를 매 실행 정한다(기본 꺼짐 — AppAnalytics.COLLECTION_ENABLED). Firebase 는 이미 자동 초기화돼 있다
+        AppAnalytics.init(this)
         
         Log.d("SmapApplication", "🚀 SMAP 앱 초기화 시작")
         Log.d("SmapApplication", "📦 App Package Name: ${this.packageName}")

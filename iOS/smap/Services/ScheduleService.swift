@@ -62,6 +62,10 @@ class ScheduleService {
         )
 
         let result: ScheduleSimpleResponse = try await apiClient.request(endpoint, token: token)
+        if result.success {
+            // 장소를 붙였는지(0/1)만 보낸다 — 제목·장소명·좌표는 보내지 않는다
+            AppAnalytics.log(.scheduleCreate(hasPlace: scheduleRequest.sst_location_lat != nil))
+        }
         return result.success
     }
 

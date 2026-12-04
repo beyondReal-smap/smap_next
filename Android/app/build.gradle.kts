@@ -132,6 +132,8 @@ dependencies {
     // Firebase
     implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
     implementation("com.google.firebase:firebase-messaging-ktx")
+    // 이용 통계 — 광고 ID 는 Manifest 에서 끈다(AD_ID 권한 제거·adid 수집 끔). 수집 스위치는 data/analytics/AppAnalytics
+    implementation("com.google.firebase:firebase-analytics")
     
     // Google Play Services
     implementation("com.google.android.gms:play-services-auth:21.2.0")

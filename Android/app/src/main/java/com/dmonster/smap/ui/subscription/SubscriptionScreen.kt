@@ -51,6 +51,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.dmonster.smap.data.analytics.AnalyticsEvent
+import com.dmonster.smap.data.analytics.AppAnalytics
 import com.dmonster.smap.data.billing.BillingManager
 import com.dmonster.smap.data.billing.BillingPurchaseState
 import com.dmonster.smap.data.billing.SubscriptionOfferUiModel
@@ -89,6 +91,7 @@ fun SubscriptionScreen(
     var activeLegalScreen by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
+        AppAnalytics.log(AnalyticsEvent.PaywallView)
         viewModel.onScreenEntered()
     }
 

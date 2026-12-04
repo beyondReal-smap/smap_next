@@ -44,6 +44,9 @@
     
     <!-- 광고 ID 미사용: 타 라이브러리가 manifest merger로 주입하는 권한을 명시적으로 제거 -->
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
+    <!-- 이용 통계(Firebase Analytics)가 병합해 넣는 광고 서비스(Privacy Sandbox) 광고 ID·광고 기여 권한도 지운다 -->
+    <uses-permission android:name="android.permission.ACCESS_ADSERVICES_AD_ID" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_ADSERVICES_ATTRIBUTION" tools:node="remove" />
 
     <!-- Google Play Billing -->
     <uses-permission android:name="com.android.vending.BILLING" />
@@ -183,6 +186,34 @@
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_color"
             android:resource="@color/brand_primary" />
+
+        <!-- 이용 통계(Firebase Analytics) — 기본은 수집 꺼짐. 켜고 끄는 것은 AppAnalytics.COLLECTION_ENABLED 한 곳이 정한다
+             (앱 시작 때 AppAnalytics.init 이 매번 적용). 광고 ID·SSAID(Android ID)를 모으지 않고 광고 개인화 신호·광고 저장을 끈다.
+             화면 이름은 AppAnalytics 가 탭마다 직접 보낸다(자동 수집은 Activity 이름만 찍혀 쓸모가 없다) -->
+        <meta-data
+            android:name="firebase_analytics_collection_enabled"
+            android:value="false" />
+        <meta-data
+            android:name="google_analytics_adid_collection_enabled"
+            android:value="false" />
+        <meta-data
+            android:name="google_analytics_ssaid_collection_enabled"
+            android:value="false" />
+        <meta-data
+            android:name="google_analytics_default_allow_ad_personalization_signals"
+            android:value="false" />
+        <meta-data
+            android:name="google_analytics_default_allow_ad_storage"
+            android:value="false" />
+        <meta-data
+            android:name="google_analytics_default_allow_ad_user_data"
+            android:value="false" />
+        <meta-data
+            android:name="google_analytics_automatic_screen_reporting_enabled"
+            android:value="false" />
+
+        <!-- 광고 서비스(Privacy Sandbox) 라이브러리 연결도 뺀다 — 위 ADSERVICES 권한 제거와 같은 이유 -->
+        <uses-library android:name="android.ext.adservices" tools:node="remove" />
 
         <!-- Kakao Login Redirect -->
         <activity

@@ -1,6 +1,8 @@
 package com.dmonster.smap.data.service
 
 import android.util.Log
+import com.dmonster.smap.data.analytics.AnalyticsEvent
+import com.dmonster.smap.data.analytics.AppAnalytics
 import com.dmonster.smap.data.api.SmapApi
 import com.dmonster.smap.data.model.*
 
@@ -109,6 +111,8 @@ class ScheduleService(
 
         val created = api.createSchedule(body)
         Log.d(TAG, "[createSchedule] created: ${created.sstIdx}")
+        // 장소를 붙였는지(0/1)만 보낸다 — 제목·장소명·좌표는 보내지 않는다
+        AppAnalytics.log(AnalyticsEvent.ScheduleCreate(hasPlace = locationLat != null))
         return created.sstIdx
     }
 

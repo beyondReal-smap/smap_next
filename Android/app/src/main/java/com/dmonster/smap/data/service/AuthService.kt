@@ -2,6 +2,9 @@ package com.dmonster.smap.data.service
 
 import android.content.SharedPreferences
 import android.util.Log
+import com.dmonster.smap.data.analytics.AnalyticsAuthMethod
+import com.dmonster.smap.data.analytics.AnalyticsEvent
+import com.dmonster.smap.data.analytics.AppAnalytics
 import com.dmonster.smap.data.api.SmapApi
 import com.dmonster.smap.data.model.*
 import kotlinx.coroutines.CoroutineScope
@@ -189,6 +192,7 @@ class AuthService(
                 loginResponse.data?.token?.let { saveToken(it) }
                 loginResponse.data?.refreshToken?.let { saveRefreshToken(it) }
                 loginResponse.data?.user?.let { saveUserData(it) }
+                AppAnalytics.log(AnalyticsEvent.Login(AnalyticsAuthMethod.PASSWORD))
             }
 
             loginResponse
@@ -226,6 +230,7 @@ class AuthService(
                 token?.let { saveToken(it) }
                 refresh?.let { saveRefreshToken(it) }
                 user?.let { saveUserData(it) }
+                AppAnalytics.log(AnalyticsEvent.Login(AnalyticsAuthMethod.GOOGLE))
             }
 
             loginResponse
@@ -268,6 +273,7 @@ class AuthService(
                 token?.let { saveToken(it) }
                 refresh?.let { saveRefreshToken(it) }
                 user?.let { saveUserData(it) }
+                AppAnalytics.log(AnalyticsEvent.Login(AnalyticsAuthMethod.KAKAO))
             }
 
             loginResponse

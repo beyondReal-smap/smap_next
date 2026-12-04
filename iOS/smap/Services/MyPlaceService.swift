@@ -36,6 +36,8 @@ class MyPlaceService {
         guard result.success else {
             throw NetworkError.badRequest(result.message ?? "장소 생성 실패")
         }
+        // 장소 종류(정해진 아이콘 값)만 보낸다 — 이름·주소·좌표는 보내지 않는다
+        AppAnalytics.log(.placeAdd(PlaceKind(rawValue: request.slt_icon) ?? .other))
         return result.data
     }
 

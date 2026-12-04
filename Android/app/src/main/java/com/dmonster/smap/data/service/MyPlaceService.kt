@@ -1,6 +1,9 @@
 package com.dmonster.smap.data.service
 
 import android.util.Log
+import com.dmonster.smap.data.analytics.AnalyticsEvent
+import com.dmonster.smap.data.analytics.AppAnalytics
+import com.dmonster.smap.ui.myplace.PlaceKind
 import com.dmonster.smap.data.api.SmapApi
 import com.dmonster.smap.data.model.*
 
@@ -53,6 +56,8 @@ class MyPlaceService(private val api: SmapApi) {
 
         val location = api.createLocation(body)
         Log.d(TAG, "[createLocation] created: ${location.name}")
+        // 장소 종류(정해진 아이콘 값)만 보낸다 — 이름·주소·좌표는 보내지 않는다
+        AppAnalytics.log(AnalyticsEvent.PlaceAdd(PlaceKind.fromKey(icon) ?: PlaceKind.Other))
         return location
     }
 

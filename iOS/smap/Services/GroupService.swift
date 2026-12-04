@@ -34,6 +34,7 @@ class GroupService {
     func createGroup(title: String, memo: String) async throws -> SmapGroup {
         let group: SmapGroup = try await apiClient.request(.createGroup(title: title, memo: memo), token: token)
         await InFlightRequestCoalescer.shared.invalidate() // 생성 전에 날아간 목록 요청에 이후 조회가 합류하지 않게
+        AppAnalytics.log(.groupCreate)
         return group
     }
 
@@ -65,6 +66,7 @@ class GroupService {
         }
         let _ = try await apiClient.requestRaw(.joinGroupById(sgtIdx: group.sgt_idx, mtIdx: mtIdx, code: inviteCode), token: token)
         await InFlightRequestCoalescer.shared.invalidate()
+        AppAnalytics.log(.groupJoin(.code))
         return true
         } catch NetworkError.forbidden {
             throw NetworkError.badRequest("초대 링크가 유효하지 않거나 만료됐어요")
@@ -82,6 +84,7 @@ class GroupService {
     func joinGroupById(mt_idx: Int, sgt_idx: Int, code: String? = nil) async throws -> Bool {
         let _ = try await apiClient.requestRaw(.joinGroupById(sgtIdx: sgt_idx, mtIdx: mt_idx, code: code), token: token)
         await InFlightRequestCoalescer.shared.invalidate()
+        AppAnalytics.log(.groupJoin(.link))
         return true
     }
 

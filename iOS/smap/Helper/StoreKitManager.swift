@@ -459,6 +459,7 @@ struct PremiumView: View {
         .navigationTitle("도착했어 프리미엄")
         .navigationBarTitleDisplayMode(.inline)
         .manageSubscriptionsSheet(isPresented: $showManageSubscriptions)
+        .onAppear { AppAnalytics.log(.paywallView) }
         .task {
             await store.loadProducts()
             await store.refreshStatus()
@@ -648,7 +649,9 @@ struct PremiumView: View {
 
     private func purchase(_ product: Product) async {
         notice = nil
-        switch await store.purchase(product) {
+        let outcome = await store.purchase(product)
+        AppAnalytics.log(.purchaseResult(Self.analyticsResult(outcome)))
+        switch outcome {
         case .success:
             notice = Notice(message: "프리미엄이 시작됐어요.", tone: .success)
         case .cancelled:
@@ -659,6 +662,17 @@ struct PremiumView: View {
             notice = Notice(message: "결제는 완료됐지만 확인이 지연되고 있어요. 잠시 후 자동으로 반영돼요.", tone: .info)
         case .failed(let message):
             notice = Notice(message: message, tone: .error)
+        }
+    }
+
+    /// 이용 통계용 결제 결과 — 실패 문구는 보내지 않고 종류만 보낸다
+    private static func analyticsResult(_ outcome: StoreKitManager.PurchaseOutcome) -> AnalyticsPurchaseResult {
+        switch outcome {
+        case .success: return .success
+        case .cancelled: return .cancelled
+        case .pending: return .pending
+        case .delayed: return .delayed
+        case .failed: return .failed
         }
     }
 

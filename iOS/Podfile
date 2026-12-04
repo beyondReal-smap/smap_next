@@ -8,8 +8,10 @@ target 'smap' do
 
   # Firebase (푸시 알림 등)
   pod 'Firebase/Auth'
-  pod 'Firebase/Core'
   pod 'Firebase/Messaging'
+  # 이용 통계 — 광고 식별자(IDFA)를 읽지 않는 구성. 'Firebase/Core'는 광고 ID 지원 Analytics(AdIdSupport)를 끌고 와서 뺐다.
+  # Firebase 하위 모듈은 한 버전으로 묶이므로 10.22.x로 고정해 Auth·Messaging 버전도 그대로 둔다
+  pod 'Firebase/AnalyticsWithoutAdIdSupport', '~> 10.22.0'
 
   # Google Sign-In SDK
   pod 'GoogleSignIn', '~> 7.0'

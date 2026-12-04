@@ -24,6 +24,9 @@ import com.dmonster.smap.data.model.JoinGroupRequest
 import com.dmonster.smap.data.model.parseInviteLink
 import com.dmonster.smap.data.GlobalEvent
 import com.dmonster.smap.data.GlobalEventBus
+import com.dmonster.smap.data.analytics.AnalyticsEvent
+import com.dmonster.smap.data.analytics.AnalyticsGroupJoinVia
+import com.dmonster.smap.data.analytics.AppAnalytics
 import kotlinx.coroutines.launch
 import com.dmonster.smap.data.billing.BillingManager
 import com.dmonster.smap.data.service.AuthService
@@ -430,6 +433,7 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             try {
                 smapApi.joinGroupFromInvite(groupId, JoinGroupRequest(memberId, groupId, code)).close()
+                AppAnalytics.log(AnalyticsEvent.GroupJoin(AnalyticsGroupJoinVia.LINK))
                 if (prefs.getString("pending_group_id", null) == value && prefs.getString("pending_group_code", null) == code)
                     prefs.edit().remove("pending_group_id").remove("pending_group_code").apply()
                 GlobalEventBus.emit(GlobalEvent.GroupsChanged)

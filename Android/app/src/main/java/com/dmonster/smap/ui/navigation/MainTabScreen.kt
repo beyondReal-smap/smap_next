@@ -48,6 +48,9 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.dmonster.smap.data.GlobalEvent
 import com.dmonster.smap.data.GlobalEventBus
+import com.dmonster.smap.data.analytics.AnalyticsEvent
+import com.dmonster.smap.data.analytics.AnalyticsScreen
+import com.dmonster.smap.data.analytics.AppAnalytics
 import com.dmonster.smap.ui.activitylog.ActivityLogScreen
 import com.dmonster.smap.ui.chat.ChatScreen
 import com.dmonster.smap.ui.group.GroupScreen
@@ -122,6 +125,10 @@ fun MainTabScreen(
     var showSubscriptionScreen by rememberSaveable { mutableStateOf(false) }
     if (selectedTabIndex == 3) visitedMyPlace = true
     if (selectedTabIndex == 4) visitedActivityLog = true
+    // 탭 화면 보기 — 자동 화면 수집은 꺼 두었으므로(Manifest) 처음 표시·탭 전환 때 직접 보낸다
+    LaunchedEffect(selectedTabIndex) {
+        AnalyticsScreen.ofTab(selectedTabIndex)?.let { AppAnalytics.log(AnalyticsEvent.Screen(it)) }
+    }
 
     LaunchedEffect(Unit) {
         GlobalEventBus.events.collect { event ->

@@ -15,6 +15,9 @@ import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
 import com.dmonster.smap.data.GlobalEvent
 import com.dmonster.smap.data.GlobalEventBus
+import com.dmonster.smap.data.analytics.AnalyticsEvent
+import com.dmonster.smap.data.analytics.AnalyticsPurchaseResult
+import com.dmonster.smap.data.analytics.AppAnalytics
 import com.dmonster.smap.data.service.AuthService
 import com.dmonster.smap.data.service.SubscriptionPolicy
 import com.dmonster.smap.data.service.SubscriptionService
@@ -261,6 +264,7 @@ class BillingManager(
         scope.launch(Dispatchers.Main) {
             if (!ensureConnected()) {
                 _purchaseState.value = BillingPurchaseState.Error("스토어에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.")
+                logPurchaseResult(AnalyticsPurchaseResult.FAILED)
                 return@launch
             }
             _purchaseState.value = BillingPurchaseState.Purchasing
@@ -270,6 +274,7 @@ class BillingManager(
                 is AccountTokenResult.None -> null
                 is AccountTokenResult.Failure -> {
                     _purchaseState.value = BillingPurchaseState.Error(resolved.message)
+                    logPurchaseResult(AnalyticsPurchaseResult.FAILED)
                     return@launch
                 }
             }
@@ -286,9 +291,11 @@ class BillingManager(
             if (launchResult.responseCode != BillingClient.BillingResponseCode.OK) {
                 if (launchResult.responseCode == BillingClient.BillingResponseCode.USER_CANCELED) {
                     _purchaseState.value = BillingPurchaseState.Idle
+                    logPurchaseResult(AnalyticsPurchaseResult.CANCELLED)
                 } else {
                     Log.w(TAG, "launchBillingFlow failed: code=${launchResult.responseCode}")
                     _purchaseState.value = BillingPurchaseState.Error("결제를 시작하지 못했어요. 다시 시도해 주세요.")
+                    logPurchaseResult(AnalyticsPurchaseResult.FAILED)
                 }
             }
         }
@@ -308,10 +315,12 @@ class BillingManager(
             BillingClient.BillingResponseCode.USER_CANCELED -> {
                 // 계약 5절: 사용자가 결제를 취소하면 아무 것도 표시하지 않는다.
                 _purchaseState.value = BillingPurchaseState.Idle
+                logPurchaseResult(AnalyticsPurchaseResult.CANCELLED)
             }
             else -> {
                 Log.w(TAG, "onPurchasesUpdated error: code=${billingResult.responseCode}")
                 _purchaseState.value = BillingPurchaseState.Error("결제를 완료하지 못했어요. 다시 시도해 주세요.")
+                logPurchaseResult(AnalyticsPurchaseResult.FAILED)
             }
         }
     }
@@ -322,6 +331,7 @@ class BillingManager(
                 Purchase.PurchaseState.PENDING -> {
                     // 지시서 4번: 결제 대기(PENDING) 상태의 구매는 완료로 취급하지 않는다.
                     _purchaseState.value = BillingPurchaseState.PendingPayment
+                    logPurchaseResult(AnalyticsPurchaseResult.PENDING)
                 }
                 Purchase.PurchaseState.PURCHASED -> {
                     if (!authService.isLoggedIn) {
@@ -333,24 +343,34 @@ class BillingManager(
                     when (val verify = subscriptionService.verifyPurchaseOnServer(PRODUCT_ID, purchase.purchaseToken)) {
                         is SubscriptionVerifyResult.Success -> {
                             _purchaseState.value = BillingPurchaseState.Success("프리미엄 구독이 시작되었어요.")
+                            logPurchaseResult(AnalyticsPurchaseResult.SUCCESS)
                         }
                         is SubscriptionVerifyResult.Conflict -> {
                             _purchaseState.value = BillingPurchaseState.Error(verify.message)
+                            logPurchaseResult(AnalyticsPurchaseResult.FAILED)
                         }
                         is SubscriptionVerifyResult.RetryLater -> {
                             _purchaseState.value = BillingPurchaseState.Info(verify.message)
+                            logPurchaseResult(AnalyticsPurchaseResult.DELAYED)
                         }
                         is SubscriptionVerifyResult.Invalid -> {
                             _purchaseState.value = BillingPurchaseState.Error(verify.message)
+                            logPurchaseResult(AnalyticsPurchaseResult.FAILED)
                         }
                         is SubscriptionVerifyResult.Error -> {
                             _purchaseState.value = BillingPurchaseState.Error(verify.message)
+                            logPurchaseResult(AnalyticsPurchaseResult.FAILED)
                         }
                     }
                 }
                 else -> Unit
             }
         }
+    }
+
+    /** 이용 통계용 결제 결과 — 실패 문구는 보내지 않고 종류만 보낸다(iOS PremiumView 와 같은 값) */
+    private fun logPurchaseResult(result: AnalyticsPurchaseResult) {
+        AppAnalytics.log(AnalyticsEvent.PurchaseResult(result))
     }
 
     /**

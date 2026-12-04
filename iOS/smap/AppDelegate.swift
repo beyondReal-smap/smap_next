@@ -108,6 +108,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
         setupAppOptimizations()
         
         FirebaseApp.configure()
+        // 이용 통계 수집 여부를 매 실행 정한다(기본 꺼짐 — AppAnalytics.collectionEnabled)
+        AppAnalytics.start()
         
         // Google Sign-In 설정
         guard let path = Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist"),

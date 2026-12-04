@@ -51,6 +51,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.dmonster.smap.BuildConfig
 import com.dmonster.smap.data.GlobalEvent
 import com.dmonster.smap.data.GlobalEventBus
+import com.dmonster.smap.data.analytics.AppAnalytics
 import com.dmonster.smap.data.model.SmapNotice
 import com.dmonster.smap.ui.common.rememberSmapHaptics
 import com.dmonster.smap.ui.theme.BrandColors
@@ -148,6 +149,9 @@ fun SettingsScreen(
                             SupportLink("공지사항", Icons.Default.Campaign, Modifier.weight(1f)) { open { isNoticeListVisible = true } }
                         }
                     }
+
+                    // 이용 통계 보내기 — 방침 개정 시행(AppAnalytics.COLLECTION_ENABLED) 전에는 숨긴다. 방침에 적힌 거부 방법이다
+                    if (AppAnalytics.SHOWS_SETTING) UsageStatsSection()
 
                     SmapSection(title = "약관 및 정책") {
                         SmapListRow(title = "서비스 이용약관", leading = { SmapRowIcon(Icons.Default.Description) }, trailing = { SettingsChevron() }, onClick = { open { selectedTermsScreen = "service" } })
@@ -399,6 +403,32 @@ private fun SettingsProfileHero(user: SMAPUser?, onClick: () -> Unit) {
             }
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = SmapOnNavyMuted)
         }
+    }
+}
+
+/** 이용 통계 보내기 — 스위치 한 줄 + 아래 짧은 안내(iOS SettingMenuView 와 같은 문구·위치) */
+@Composable
+private fun UsageStatsSection() {
+    var optIn by remember { mutableStateOf(AppAnalytics.optIn) }
+    val toggle: (Boolean) -> Unit = { on ->
+        AppAnalytics.setOptIn(on)
+        optIn = on
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(SmapSpacing.sm)) {
+        SmapSection(title = "이용 통계") {
+            SmapListRow(
+                title = "이용 통계 보내기",
+                leading = { SmapRowIcon(Icons.Default.BarChart) },
+                trailing = { Switch(checked = optIn, onCheckedChange = toggle) },
+                onClick = { toggle(!optIn) },
+            )
+        }
+        Text(
+            "앱 개선을 위해 화면·기능 이용 기록을 익명으로 보내요. 위치·이름은 보내지 않아요.",
+            style = SmapText.caption,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 4.dp),
+        )
     }
 }
 

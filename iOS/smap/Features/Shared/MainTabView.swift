@@ -55,8 +55,10 @@ struct MainTabView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboardVisible = true }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardVisible = false }
+        .onAppear { logTabScreen(selectedTab) }
         .onChange(of: selectedTab) { _, _ in
             HapticManager.shared.selection()
+            logTabScreen(selectedTab)
             // 탭 전환 시 모든 사이드바 닫기 알림 발생 (현재 선택된 탭 인덱스 전달)
             NotificationCenter.default.post(name: NSNotification.Name("closeSidebars"), object: selectedTab)
         }
@@ -129,6 +131,12 @@ struct MainTabView: View {
     private static let prewarmGapNanos: UInt64 = 1_000_000_000
 
     // MARK: - 탭 전환
+
+    /// 탭 화면 보기 — 자동 화면 수집은 꺼 두었으므로(Info.plist) 여기서 직접 보낸다
+    private func logTabScreen(_ index: Int) {
+        guard let screen = AnalyticsScreen(tabIndex: index) else { return }
+        AppAnalytics.log(.screen(screen))
+    }
 
     private func switchTab(_ index: Int) {
         guard index != selectedTab, (0...4).contains(index) else { return }

@@ -16,6 +16,8 @@ public struct SettingMenuView: View {
     @Environment(\.presentationMode) var presentationMode
     @ObservedObject var authService = AuthService.shared
     @State private var showEmailChange = false
+    /// 이용 통계 보내기(기본 켬) — 바꾸면 AppAnalytics.setOptIn 이 같은 키에 저장하고 수집 여부를 바로 다시 정한다
+    @AppStorage(AppAnalytics.optInKey) private var analyticsOptIn = true
 
     /// 로그인한 회원의 이메일이 비어 있으면 미등록 (전화번호 가입 회원·소셜 회원 공통)
     private var isEmailMissing: Bool {
@@ -57,6 +59,9 @@ public struct SettingMenuView: View {
                             supportLink("공지사항", icon: "megaphone") { NoticeListView() }
                         }
                     }
+
+                    // 방침 개정 시행(AppAnalytics.collectionEnabled) 전에는 숨긴다. 방침에 적힌 거부 방법이다
+                    if AppAnalytics.showsSetting { usageStatsSection }
 
                     SMAPSection(title: "약관 및 정책") {
                         settingsLink("서비스 이용약관", icon: "doc.text.fill") { ServiceTermsView() }
@@ -122,6 +127,30 @@ public struct SettingMenuView: View {
             }
         }
         .smapAccent(.family)
+    }
+
+    /// 이용 통계 보내기 — 스위치 한 줄 + 아래 짧은 안내(Android SettingsScreen 과 같은 문구·위치)
+    private var usageStatsSection: some View {
+        VStack(alignment: .leading, spacing: SMAPTheme.Spacing.sm) {
+            SMAPSection(title: "이용 통계") {
+                SMAPListRow(
+                    title: "이용 통계 보내기",
+                    leading: { SMAPRowIcon(systemImage: "chart.bar.fill") },
+                    trailing: {
+                        Toggle("이용 통계 보내기", isOn: Binding(
+                            get: { analyticsOptIn },
+                            set: { AppAnalytics.setOptIn($0) }
+                        ))
+                        .labelsHidden()
+                    }
+                )
+            }
+            Text("앱 개선을 위해 화면·기능 이용 기록을 익명으로 보내요. 위치·이름은 보내지 않아요.")
+                .font(SMAPTheme.Font.caption)
+                .foregroundStyle(SMAPTheme.Surface.onSurfaceMuted)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 4)
+        }
     }
 
     private func supportLink<Destination: View>(_ title: String, icon: String,

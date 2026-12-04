@@ -2,6 +2,9 @@ package com.dmonster.smap.ui.register
 
 import com.dmonster.smap.BuildConfig
 import android.util.Log
+import com.dmonster.smap.data.analytics.AnalyticsAuthMethod
+import com.dmonster.smap.data.analytics.AnalyticsEvent
+import com.dmonster.smap.data.analytics.AppAnalytics
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dmonster.smap.data.model.LegalContent
@@ -433,6 +436,7 @@ class RegisterViewModel @Inject constructor(
                     authService.saveUserData(user)
                     authService.pendingSocialProvider = null
                     authService.pendingSocialToken = null
+                    AppAnalytics.log(AnalyticsEvent.SignUp(signUpMethod()))
                     _uiState.value = _uiState.value.copy(isLoading = false, currentStep = RegisterStep.COMPLETE, isRegistrationComplete = true)
                 } else {
                     _uiState.value = _uiState.value.copy(isLoading = false)
@@ -492,6 +496,15 @@ class RegisterViewModel @Inject constructor(
         authService.pendingSocialToken = null
     }
     
+    /** 가입 방식 — 소셜 계정 id 가 있으면 그 제공자, 없으면 이메일 인증 가입 (iOS AuthService.signUpMethod) */
+    private fun signUpMethod(): AnalyticsAuthMethod = with(_uiState.value.registerData) {
+        when {
+            !mtKakaoId.isNullOrEmpty() -> AnalyticsAuthMethod.KAKAO
+            !mtGoogleId.isNullOrEmpty() -> AnalyticsAuthMethod.GOOGLE
+            else -> AnalyticsAuthMethod.EMAIL
+        }
+    }
+
     val isSocialAccount: Boolean
         get() = with(_uiState.value.registerData) {
             mtGoogleId != null || mtKakaoId != null

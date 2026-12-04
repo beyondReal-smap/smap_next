@@ -1,6 +1,9 @@
 package com.dmonster.smap.data.service
 
 import android.util.Log
+import com.dmonster.smap.data.analytics.AnalyticsEvent
+import com.dmonster.smap.data.analytics.AnalyticsGroupJoinVia
+import com.dmonster.smap.data.analytics.AppAnalytics
 import com.dmonster.smap.data.api.SmapApi
 import com.dmonster.smap.data.model.*
 
@@ -67,6 +70,7 @@ class HomeService(
         val group = api.createGroup(body)
         coalescer.invalidate() // 이후 그룹 목록 조회가 생성 전 요청에 합류하지 않게
         Log.d(TAG, "[createGroup] created: ${group.sgtIdx}")
+        AppAnalytics.log(AnalyticsEvent.GroupCreate)
         return group
     }
 
@@ -95,6 +99,7 @@ class HomeService(
         api.joinGroup(groupId, body)
         coalescer.invalidate()
         Log.d(TAG, "[joinGroup] joined successfully")
+        AppAnalytics.log(AnalyticsEvent.GroupJoin(AnalyticsGroupJoinVia.CODE))
         return true
     }
 }
