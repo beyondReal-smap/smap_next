@@ -120,7 +120,7 @@ enum AppAnalytics {
     /// 수집 스위치 — 개인정보처리방침 개정 전까지 false.
     /// 켤 때는 이 값만 true 로 바꿔 출시한다(Android AppAnalytics.COLLECTION_ENABLED 도 함께). Info.plist 의 NO 는 그대로 둔다 —
     /// start() 전 짧은 구간을 막는 기본값이고, 실제 켜고 끄는 것은 start() 가 매 실행 정한다
-    static let collectionEnabled = false
+    static let collectionEnabled = true
 
     /// Debug 빌드는 시뮬레이터·개발 기록이 운영 통계에 섞이지 않게, -FIRDebugEnabled 실행 인자로 DebugView 를 볼 때만 수집한다
     private static var buildAllows: Bool {

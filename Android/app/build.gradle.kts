@@ -25,8 +25,8 @@ android {
         applicationId = "com.dmonster.smap"
         minSdk = 28
         targetSdk = 36
-        versionCode = 74
-        versionName = "3.3.8"
+        versionCode = 75
+        versionName = "3.3.9"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         resourceConfigurations += setOf("ko", "en")

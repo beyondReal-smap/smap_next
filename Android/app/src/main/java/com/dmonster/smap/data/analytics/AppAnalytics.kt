@@ -108,7 +108,7 @@ object AppAnalytics {
      * 켤 때는 이 값만 true 로 바꿔 출시한다(iOS AppAnalytics.collectionEnabled 도 함께). Manifest 의 false 는 그대로 둔다 —
      * init 전 짧은 구간을 막는 기본값이고, 실제 켜고 끄는 것은 init 이 매 실행 정한다
      */
-    const val COLLECTION_ENABLED = false
+    const val COLLECTION_ENABLED = true
 
     /** 설정 '이용 통계 보내기' 저장 파일·키 — 로그아웃이 지우는 인증 prefs 와 분리한다(기기 설정이라 로그아웃해도 남긴다) */
     private const val PREFS_NAME = "smap_analytics"
